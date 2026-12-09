@@ -244,10 +244,10 @@
       .join("");
   }
 
-  /* ---------- Под именем: цифры и мониторы с топ-3 работами ----------
-     Всё задаётся в админке («Профиль → Первый экран»). «Авто»-цифры
+  /* ---------- Под именем: цифры ----------
+     Задаются в админке («Профиль → Первый экран»). «Авто»-цифры
      считаются по видимым работам и достижениям, подпись без текста
-     подбирается сама. На мониторах — те же работы, что на ноутбуке. */
+     подбирается сама. */
   const HERO = D.hero || {};
   const FACT_WORDS = {
     projects: EN ? ["project", "projects", "projects"] : ["проект", "проекта", "проектов"],
@@ -266,11 +266,7 @@
     if (facts.length) {
       $("#heroFactsList").innerHTML = facts
         .map((f) => {
-          // число в начале набегает при появлении: «03», «5+»; текст вроде «∞» остаётся как есть
-          const m = /^(\d+)(.*)$/.exec(f.value);
-          const num = m
-            ? `<b class="hero-fact__num" data-to="${+m[1]}" data-pad="${m[1].length}" data-suffix="${esc(m[2])}">${esc(f.value)}</b>`
-            : `<b class="hero-fact__num">${esc(f.value)}</b>`;
+          const num = `<b class="hero-fact__num">${esc(f.value)}</b>`;
           // текст в скобках не разрываем переносом: «(3 курс)» остаётся одним куском
           const label = esc(f.label).replace(/\([^)]*\)/g, (m) => m.replace(/ /g, " "));
           return `<li class="hero-fact">${num}<span class="hero-fact__label">${label}</span></li>`;
@@ -278,27 +274,6 @@
         .join("");
       $("#heroFacts").hidden = false;
     }
-
-    // три монитора: на экране — превью сайта, под ним — точка статуса, название и адрес
-    if (HERO.showWorks !== false && featured.length) {
-      const box = $("#heroScreens");
-      box.innerHTML = featured
-        .map(
-          (p, k) => `
-        <button class="mon${statusOf(p) === "dev" ? " is-dev" : ""}" type="button" data-project="${esc(p.id)}" style="--k:${k}" data-cursor="${tr("Смотреть", "View")}" aria-label="${tr("Открыть работу", "Open project")} ${esc(p.title)}">
-          <span class="mon__frame"><span class="mon__screen">${cover(p) ? `<img src="${esc(cover(p))}" alt="" decoding="async" draggable="false">` : autoCover(p)}</span></span>
-          <span class="mon__cap"><i title="${STATUS[statusOf(p)]}"></i><b>${esc(p.title)}</b><span>${esc(p.domain || p.category)}</span></span>
-        </button>`
-        )
-        .join("");
-      box.hidden = false;
-    }
-  }
-
-  function renderTicker() {
-    const skills = P.skills && P.skills.length ? P.skills : [tr("Веб-разработка", "Web development")];
-    const group = `<div class="ticker__group">${skills.map((s) => `<span class="ticker__item">${esc(s)}${ICONS.star}</span>`).join("")}</div>`;
-    $$(".ticker__track").forEach((t) => (t.innerHTML = group.repeat(3)));
   }
 
   function renderContacts() {
@@ -765,25 +740,6 @@
     setTimeout(() => k.classList.remove("is-glow"), 260);
   }, 420);
 
-  /* ---------- Бегущие ленты ---------- */
-  const tickers = $$(".ticker__track").map((el) => ({ el, dir: +el.dataset.dir || 1, x: 0, w: 0 }));
-  const measureTickers = () => tickers.forEach((t) => (t.w = t.el.firstElementChild ? t.el.firstElementChild.offsetWidth : 0));
-  let tickerVisible = true;
-  let scrollVel = 0;
-  let lastScrollY = scrollY;
-  let scrollSign = 1;
-  function updateTickers() {
-    if (!tickerVisible || reduced()) return;
-    const speed = 0.7 + Math.min(Math.abs(scrollVel) * 0.25, 14);
-    tickers.forEach((t) => {
-      if (!t.w) return;
-      t.x -= speed * t.dir * scrollSign;
-      if (t.x <= -t.w) t.x += t.w;
-      if (t.x > 0) t.x -= t.w;
-      t.el.style.transform = `translate3d(${t.x.toFixed(2)}px,0,0)`;
-    });
-  }
-
   /* ---------- Курсор-клякса ----------
      Свободно: капля, которая тянется по движению и слегка «дышит» краями.
      Над кнопкой: перетекает в её форму и подсвечивает, кнопку слегка тянет к мыши.
@@ -877,11 +833,9 @@
 
   // <dialog> открывается в «верхнем слое» и перекрывает любой z-index.
   // Курсор тоже живёт в верхнем слое (popover) и поднимается над каждым открытым окном.
-  // Плёнка лежит там же, под курсором: зерно должно быть и поверх окон.
   const canPopover = typeof HTMLElement.prototype.showPopover === "function";
-  const film = $("#film");
   function raiseCursor() {
-    const layers = [film, useCursor ? cursor : null].filter(Boolean);
+    const layers = [useCursor ? cursor : null].filter(Boolean);
     if (canPopover) {
       layers.forEach((el) => {
         if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual");
@@ -1194,24 +1148,7 @@
     setTheme(root.dataset.theme === "dark" ? "light" : "dark", r.left + r.width / 2, r.top + r.height / 2);
   });
 
-  /* ---------- Появление при скролле и счётчики ---------- */
-  // число набегает от нуля; data-pad — сколько знаков (ведущие нули), data-suffix — хвост вроде «+»
-  function countUp(el, delay = 0) {
-    const target = +el.dataset.to || 0;
-    const pad = +el.dataset.pad || 1;
-    const suffix = el.dataset.suffix || "";
-    const show = (n) => (el.textContent = String(n).padStart(pad, "0") + suffix);
-    if (reduced()) return show(target);
-    show(0);
-    const t0 = performance.now() + delay;
-    const f = (now) => {
-      const p = clamp((now - t0) / 1400);
-      show(Math.round(easeOut(p) * target));
-      if (p < 1) requestAnimationFrame(f);
-    };
-    requestAnimationFrame(f);
-  }
-
+  /* ---------- Появление при скролле ---------- */
   const revealIO = new IntersectionObserver(
     (entries) => {
       entries.forEach((en) => {
@@ -1273,276 +1210,6 @@
     g.style.fontSize = "100px";
     const w = g.scrollWidth;
     if (w) g.style.fontSize = Math.min(220, (100 * (g.clientWidth * 0.94)) / w) + "px";
-  }
-
-  /* ---------- Какое вступление показывать ----------
-     ?intro=code или ?intro=vhs в адресе — переключить (запоминается),
-     в терминале — команда «intro code» / «intro vhs». */
-  const INTRO_DEFAULT = "code";
-  const introParam = new URLSearchParams(location.search).get("intro");
-  const INTRO = (() => {
-    if (introParam === "vhs" || introParam === "code") {
-      try { localStorage.setItem("intro", introParam); } catch {}
-      return introParam;
-    }
-    try {
-      const v = localStorage.getItem("intro");
-      if (v === "vhs" || v === "code") return v;
-    } catch {}
-    return INTRO_DEFAULT;
-  })();
-  root.dataset.intro = INTRO;
-
-  // полное вступление — первый раз за визит (или когда вариант выбран ссылкой)
-  function introIsFull() {
-    let seen = false;
-    try { seen = sessionStorage.getItem("fx-seen") === "1"; } catch {}
-    try { sessionStorage.setItem("fx-seen", "1"); } catch {}
-    return !seen || !!introParam;
-  }
-
-  function runIntro(done) {
-    // в предпросмотре и сразу после смены языка вступление только мешает — сразу показываем сайт
-    let skip = false;
-    try {
-      skip = sessionStorage.getItem("fx-skip-intro") === "1";
-      sessionStorage.removeItem("fx-skip-intro");
-    } catch {}
-    if (PREVIEW || skip) {
-      $("#tv")?.remove();
-      $("#compile")?.remove();
-      return done();
-    }
-    if (INTRO === "code") {
-      $("#tv")?.remove();
-      return runCodeIntro(done);
-    }
-    $("#compile")?.remove();
-    return runVhsIntro(done);
-  }
-
-  /* ---------- Вступление «запуск сайта» ----------
-     Имя уже стоит на своём месте, но тёмное, как выключенная вывеска.
-     Под ним терминал: npm install → npm run build → npm start.
-     На «включаю свет…» надпись загорается с одним щелчком, терминал
-     сворачивается в «Задача выполнена ✓», и проявляется остальной сайт.
-     Повторно за визит — короткая версия. Клик или клавиша — пропустить. */
-  function runCodeIntro(done) {
-    const box = $("#compile");
-    $("#film")?.classList.add("is-off");
-    const name = $("#heroName");
-    if (!box) return done();
-    if (reduced() || scrollY > innerHeight * 0.5 || !name) {
-      box.remove();
-      return done();
-    }
-    const full = introIsFull();
-    root.classList.add("is-compiling");
-    root.style.overflow = "hidden";
-
-    const term = $("#cTerm");
-    const out = $("#cOut");
-    const glow = $(".compile__glow", box);
-    const pill = $("#cDone");
-    const timers = [];
-    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-    let lit = false;
-    let revealed = false;
-    const t0 = performance.now();
-
-    // терминал — под надписью, свечение — за ней
-    const place = () => {
-      const r = name.getBoundingClientRect();
-      const th = term.offsetHeight || 270;
-      box.style.setProperty("--term-top", Math.round(Math.min(r.bottom + Math.min(56, innerHeight * 0.06), innerHeight - th - 40)) + "px");
-      Object.assign(glow.style, { left: r.left + r.width / 2 + "px", top: r.top + r.height / 2 + "px", width: r.width * 1.5 + "px", height: r.height * 3.2 + "px" });
-    };
-    place();
-    document.fonts && document.fonts.ready.then(place);
-    addEventListener("resize", place);
-
-    const prompt = `<span class="t-ok">➜</span> <span class="t-acc">f-folio</span> <span class="t-dim">git:(</span><span class="t-red">main</span><span class="t-dim">)</span> `;
-    const line = (html) => {
-      const d = document.createElement("div");
-      d.innerHTML = html;
-      out.append(d);
-      out.scrollTop = out.scrollHeight;
-      return d;
-    };
-    const caret = Object.assign(document.createElement("span"), { className: "caret" });
-    const typeCmd = (text, then) => {
-      const d = line(prompt + '<span class="t-cmd"></span>');
-      const cmd = $(".t-cmd", d);
-      d.append(caret);
-      let n = 0;
-      const tick = () => {
-        cmd.textContent = text.slice(0, ++n);
-        if (n < text.length) return at(full ? 26 : 14, tick);
-        caret.remove();
-        at(full ? 110 : 50, then);
-      };
-      at(full ? 90 : 30, tick);
-    };
-    const count = (n, forms) => `${n} ${plural(n, forms)}`;
-    const projNames = projects.slice(0, 3).map((p) => p.title).join(", ") + (projects.length > 3 ? "…" : "");
-    const progress = (d, dur, then) => {
-      const bar = $(".c-bar i", d);
-      const pct = $(".c-pct", d);
-      const s = performance.now();
-      const id = setInterval(() => {
-        const p = clamp((performance.now() - s) / dur);
-        const e = easeInOut(p);
-        bar.style.transform = `scaleX(${e})`;
-        pct.textContent = Math.round(e * 100) + "%";
-        if (p >= 1) {
-          clearInterval(id);
-          then();
-        }
-      }, 16);
-      timers.push(id);
-    };
-
-    const steps = full
-      ? [
-          (next) =>
-            typeCmd("npm install", () => {
-              line(`<span class="t-dim">${tr("добавлено:", "added:")}</span> ${count(projects.length, FACT_WORDS.projects)} · ${count(achievements.length, FACT_WORDS.achievements)} · ${count(contacts.length, EN ? ["contact", "contacts", "contacts"] : ["контакт", "контакта", "контактов"])}`);
-              at(110, () => {
-                line(`<span class="t-ok">✓</span> ${tr("зависимости на месте", "dependencies installed")}`);
-                at(160, next);
-              });
-            }),
-          (next) =>
-            typeCmd("npm run build", () => {
-              const d = line(`<span class="t-dim">▸</span> ${tr("собираю страницу", "building the page")} <span class="c-bar"><i></i></span> <span class="c-pct">0%</span>`);
-              progress(d, 420, () => {
-                line(`<span class="t-ok">✓</span> ${tr("собрано за 0.42 с", "built in 0.42 s")}`);
-                at(170, next);
-              });
-            }),
-          (next) =>
-            typeCmd("npm start", () => {
-              line(`<span class="t-dim">▸</span> ${tr("поднимаю сервер…", "starting the server…")}`);
-              at(170, () => {
-                line(`<span class="t-dim">▸</span> ${tr("подключаю проекты:", "loading projects:")} ${esc(projNames)}`);
-                at(200, () => {
-                  line(`<span class="t-dim">▸</span> ${tr("включаю свет…", "turning on the lights…")}`);
-                  at(260, () =>
-                    lightUp(() => {
-                      line(`<span class="t-ok">✓ ${tr("сайт запущен", "site is live")}</span> <span class="t-dim">${tr("за", "in")} ${((performance.now() - t0) / 1000).toFixed(1)} ${tr("с", "s")}</span>`);
-                      at(380, next);
-                    })
-                  );
-                });
-              });
-            }),
-        ]
-      : [
-          (next) =>
-            typeCmd("npm start", () => {
-              line(`<span class="t-dim">▸</span> ${tr("включаю свет…", "turning on the lights…")}`);
-              at(200, () =>
-                lightUp(() => {
-                  line(`<span class="t-ok">✓ ${tr("сайт запущен", "site is live")}</span>`);
-                  at(280, next);
-                })
-              );
-            }),
-        ];
-    const run = (i) => (i < steps.length ? steps[i](() => run(i + 1)) : complete());
-
-    // надпись загорается по буквам, как неон: каждая пару раз мигает и остаётся гореть
-    const chars = $$(".char", name);
-    const on = () => {
-      chars.forEach((c) => c.classList.add("is-on"));
-      root.classList.add("is-lit");
-      name.classList.add("is-glow");
-      glow.classList.add("is-on");
-    };
-    function lightUp(then) {
-      if (lit) return then && then();
-      lit = true;
-      const gap = full ? 95 : 45;
-      chars.forEach((c, i) => at(i * gap + Math.random() * gap * 0.6, () => c.classList.add("is-on")));
-      at(chars.length * gap * 0.35, () => glow.classList.add("is-on"));
-      const end = chars.length * gap + (full ? 560 : 320);
-      at(end, on);
-      at(end + 140, () => then && then());
-    }
-
-    // терминал сворачивается в «Задача выполнена»
-    function complete() {
-      if (revealed) return;
-      term.classList.add("is-out");
-      pill.classList.add("is-on");
-      $("#cDoneTime").textContent = `${tr("сайт запущен за", "site launched in")} ${((performance.now() - t0) / 1000).toFixed(1)} ${tr("с", "s")}`;
-      at(full ? 950 : 650, reveal);
-    }
-
-    function reveal() {
-      if (revealed) return;
-      revealed = true;
-      timers.forEach((id) => (clearTimeout(id), clearInterval(id)));
-      caret.remove();
-      lit = true;
-      on();
-      pill.classList.add("is-leave");
-      term.classList.add("is-out");
-      box.classList.add("is-reveal");
-      root.classList.remove("is-compiling");
-      root.style.overflow = "";
-      removeEventListener("resize", place);
-      done();
-      pixelBuild();
-      setTimeout(() => {
-        box.remove();
-        root.classList.remove("is-lit");
-      }, 1500);
-      setTimeout(() => name.classList.remove("is-glow"), 2400);
-    }
-
-    // фото на бейдже проявляется из крупных пикселей
-    function pixelBuild() {
-      const arch = $(".idcard__photo") || $(".hero__arch");
-      const img = $("#heroImg");
-      if (!arch || !img || !img.naturalWidth) return;
-      const w = arch.clientWidth;
-      const h = arch.clientHeight;
-      const cv = document.createElement("canvas");
-      cv.className = "hero__pixels";
-      cv.width = w;
-      cv.height = h;
-      arch.append(cv);
-      const ctx = cv.getContext("2d");
-      const tmp = document.createElement("canvas");
-      const tctx = tmp.getContext("2d");
-      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-      const sw = w / scale;
-      const sh = h / scale;
-      const sx = (img.naturalWidth - sw) * 0.5;
-      const sy = (img.naturalHeight - sh) * 0.32;
-      [4, 7, 12, 20, 34, 56, 100].forEach((n, k) =>
-        setTimeout(() => {
-          tmp.width = n;
-          tmp.height = Math.max(1, Math.round((n * h) / w));
-          tctx.drawImage(img, sx, sy, sw, sh, 0, 0, tmp.width, tmp.height);
-          ctx.imageSmoothingEnabled = false;
-          ctx.clearRect(0, 0, w, h);
-          ctx.drawImage(tmp, 0, 0, w, h);
-        }, 200 + k * 90)
-      );
-      setTimeout(() => {
-        cv.classList.add("is-out");
-        setTimeout(() => cv.remove(), 450);
-      }, 200 + 7 * 90 + 60);
-    }
-
-    box.addEventListener("pointerdown", () => reveal());
-    addEventListener("keydown", function onKey() {
-      removeEventListener("keydown", onKey);
-      reveal();
-    });
-    at(full ? 340 : 160, () => run(0));
   }
 
   /* ---------- Бейдж на первом экране ----------
@@ -1614,13 +1281,11 @@
     });
   }
 
-  // первый экран в режиме «код»: моно-приветствие, каретка после имени,
+  // первый экран: каретка после имени,
   // а фон — настоящий код этого сайта, который подсвечивается вокруг курсора
   function initCodeHero() {
-    if (INTRO !== "code") return;
-    $(".hero__hello").textContent = tr("// привет, я программист", "// hi, I’m a software developer");
     $$(".hero__name .word").at(-1)?.insertAdjacentHTML("beforeend", '<i class="hero__caret" aria-hidden="true"></i>');
-    const src = [runCodeIntro, initHeroAtmosphere, startSlideScroll, renderShowcase, openMedia, updateCursor, typeCode, setTheme]
+    const src = [initHeroAtmosphere, startSlideScroll, renderShowcase, openMedia, updateCursor, typeCode, setTheme]
       .map((f) => f.toString())
       .join("\n\n");
     let text = src;
@@ -1628,150 +1293,10 @@
     $$(".hero__src").forEach((p) => (p.textContent = text));
   }
 
-  // подзаголовок: «Создаю …» с печатающимся словом
-  function typedSubtitle() {
-    const el = $("#heroType");
-    if (!el) return;
-    const words = P.typing && P.typing.length ? P.typing : EN ? ["websites", "web platforms", "information systems", "interfaces", "chatbots"] : ["сайты", "веб-платформы", "информационные системы", "интерфейсы", "чат-ботов"];
-    el.textContent = words[0];
-    if (reduced()) return;
-    let wi = 0;
-    let ci = words[0].length;
-    let del = true;
-    const step = () => {
-      const w = words[wi];
-      if (del) {
-        if (ci > 0) {
-          el.textContent = w.slice(0, --ci);
-          return setTimeout(step, 30);
-        }
-        del = false;
-        wi = (wi + 1) % words.length;
-        return setTimeout(step, 260);
-      }
-      const nw = words[wi];
-      if (ci < nw.length) {
-        el.textContent = nw.slice(0, ++ci);
-        return setTimeout(step, 60 + Math.random() * 60);
-      }
-      del = true;
-      setTimeout(step, 2200);
-    };
-    setTimeout(step, 4600);
-  }
-
-  /* ---------- Вступление: включается VHS-телевизор ----------
-     Первый визит: белая точка → линия → кадр с помехами и «▶ PLAY» → сигнал ловится,
-     сайт проступает сквозь развёртку и на миг расходится по цветам.
-     Повторно за визит — короткая версия. Клик или клавиша — пропустить. */
-  function runVhsIntro(done) {
-    const tv = $("#tv");
-    if (!tv) return done();
-    if (reduced()) {
-      tv.remove();
-      return done();
-    }
-    const full = introIsFull();
-    const T = full ? { open: 120, on: 720, clear: 1150, reveal: 2050, end: 2700 } : { open: 40, on: 380, clear: 0, reveal: 560, end: 1050 };
-
-    root.style.overflow = "hidden";
-    const screen = $(".tv__screen", tv);
-    const canvas = $(".tv__noise", tv);
-    const ctx = canvas.getContext("2d");
-    const img = ctx.createImageData(canvas.width, canvas.height);
-    const buf = new Uint32Array(img.data.buffer);
-    let alive = true;
-    // помехи: серый шум с холодным оттенком, как на старой кассете
-    const noise = () => {
-      if (!alive) return;
-      for (let i = 0; i < buf.length; i++) {
-        const v = (Math.random() * 235) | 0;
-        buf[i] = (255 << 24) | (Math.min(255, v + 28) << 16) | (v << 8) | v;
-      }
-      ctx.putImageData(img, 0, 0);
-      requestAnimationFrame(noise);
-    };
-    const t0 = performance.now();
-    const clock = setInterval(() => {
-      const s = Math.floor((performance.now() - t0) / 1000) + 1;
-      $("#tvTime").textContent = `SP 0:00:${String(s).padStart(2, "0")}`;
-    }, 250);
-
-    const timers = [];
-    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-    let finished = false;
-
-    at(T.open, () => {
-      screen.animate(
-        [
-          { transform: "scale(.015, .003)", filter: "brightness(3)" },
-          { transform: "scale(1, .004)", filter: "brightness(2.5)", offset: 0.45 },
-          { transform: "scale(1, 1)", filter: "brightness(1)" },
-        ],
-        { duration: full ? 620 : 320, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" }
-      );
-    });
-    at(T.on, () => {
-      screen.classList.add("is-on");
-      noise();
-    });
-    if (full) at(T.clear, () => screen.classList.add("is-clearing"));
-    at(T.reveal, reveal);
-    at(T.end, finish);
-
-    function reveal() {
-      if (tv.classList.contains("is-reveal")) return;
-      tv.classList.add("is-reveal");
-      root.classList.add("is-tuning");
-      done();
-      // кадр с помехами мигает и гаснет — под ним уже сайт
-      screen.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 0.8 }, { opacity: 0.1 }, { opacity: 0.45 }, { opacity: 0 }], { duration: 480, easing: "steps(6)", fill: "forwards" });
-      setTimeout(() => root.classList.remove("is-tuning"), 900);
-    }
-    function finish() {
-      if (finished) return;
-      finished = true;
-      timers.forEach(clearTimeout);
-      reveal();
-      tv.classList.add("is-done");
-      root.style.overflow = "";
-      setTimeout(() => {
-        alive = false;
-        clearInterval(clock);
-        tv.remove();
-      }, 400);
-    }
-    const skip = () => {
-      timers.forEach(clearTimeout);
-      reveal();
-      setTimeout(finish, 350);
-    };
-    tv.addEventListener("pointerdown", skip, { once: true });
-    addEventListener("keydown", function onKey() {
-      removeEventListener("keydown", onKey);
-      if (!finished) skip();
-    });
-  }
-
-  /* ---------- Первый экран: жидкий свет, зерно, таймкод, глитч ---------- */
+  /* ---------- Первый экран: жидкий свет и глитч имени ---------- */
   function initHeroAtmosphere() {
     initCodeHero();
-    typedSubtitle();
     const cv = $("#heroLiquid");
-    const grain = $(".film__grain");
-
-    // зерно для всего сайта: одна шумовая текстура, дальше её только двигает CSS
-    const g = document.createElement("canvas");
-    g.width = g.height = 180;
-    const gc = g.getContext("2d");
-    const gi = gc.createImageData(180, 180);
-    for (let i = 0; i < gi.data.length; i += 4) {
-      const v = (Math.random() * 255) | 0;
-      gi.data[i] = gi.data[i + 1] = gi.data[i + 2] = v;
-      gi.data[i + 3] = (Math.random() * 120) | 0;
-    }
-    gc.putImageData(gi, 0, 0);
-    grain.style.backgroundImage = `url(${g.toDataURL()})`;
 
     // свет: несколько тёплых пятен медленно плывут, одно тянется за курсором.
     // Рисуем на крошечном canvas — при растяжении он сам становится мягким.
@@ -1792,7 +1317,7 @@
       { x: 0.58, y: 0.95, r: 0.3, c: [230, 70, 40], a: 0.3, fx: 0.04, fy: 0.06, ph: 1.3 },
     ];
     const m = { x: 0.5, y: 0.7, tx: 0.5, ty: 0.7 };
-    const lit = INTRO === "code" ? $(".hero__src--lit") : null;
+    const lit = $(".hero__src--lit");
     const L = { x: null, y: null, ptr: false };
     hero.addEventListener("pointermove", (e) => {
       const r = hero.getBoundingClientRect();
@@ -1849,14 +1374,6 @@
       draw(1000);
     } else requestAnimationFrame(draw);
 
-    // таймкод кассеты: сколько вы уже на сайте
-    const osd = $("#heroTime");
-    const start = Date.now();
-    if (osd) setInterval(() => {
-      const s = Math.floor((Date.now() - start) / 1000);
-      osd.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    }, 1000);
-
     // глитч имени: при наведении и изредка сам по себе
     const name = $("#heroName");
     const scramble = () => {
@@ -1880,18 +1397,8 @@
         }, 55);
       });
     };
-    if (INTRO === "code" && $(".hero__osd")) {
-      const label = [...$(".hero__osd").childNodes].find((n) => n.nodeType === 3 && n.textContent.includes("PLAY"));
-      if (label) label.textContent = "BUILD OK ";
-    }
-    const glitch = () => {
-      if (INTRO === "code") return scramble();
-      if (reduced() || name.classList.contains("is-glitch")) return;
-      name.classList.add("is-glitch");
-      name.addEventListener("animationend", () => name.classList.remove("is-glitch"), { once: true });
-    };
     // только сам по себе, раз в 20 секунд: на наведение не реагирует, чтобы не отвлекать
-    const schedule = () => setTimeout(() => { if (visible && !document.hidden) glitch(); schedule(); }, 20000);
+    const schedule = () => setTimeout(() => { if (visible && !document.hidden) scramble(); schedule(); }, 20000);
     schedule();
   }
 
@@ -1899,16 +1406,10 @@
   const progressBar = $("#scrollProgress");
   function loop() {
     const y = scrollY;
-    const dy = y - lastScrollY;
-    lastScrollY = y;
-    scrollVel = lerp(scrollVel, dy, 0.2);
-    if (scrollVel > 0.4) scrollSign = 1;
-    else if (scrollVel < -0.4) scrollSign = -1;
     const max = document.documentElement.scrollHeight - innerHeight;
     progressBar.style.transform = `scaleX(${max > 0 ? (y / max).toFixed(4) : 0})`;
     nav.classList.toggle("is-scrolled", y > 30);
     updateCursor();
-    updateTickers();
     requestAnimationFrame(loop);
   }
 
@@ -1932,11 +1433,10 @@
     meta('meta[property="og:description"]', "Websites, platforms and information systems.");
   }
 
-  // смена языка — перезагрузка без вступления (его уже видели)
+  // смена языка — перезагрузка страницы
   function setLang(v) {
     try {
       localStorage.setItem("lang", v);
-      sessionStorage.setItem("fx-skip-intro", "1");
     } catch {}
     const u = new URL(location.href);
     u.searchParams.delete("lang");
@@ -1950,7 +1450,6 @@
     root.classList.remove("i18n-wait");
     renderProfile();
     renderHeroMid();
-    renderTicker();
     renderContacts();
     renderFooter();
     initIdCard();
@@ -1967,31 +1466,22 @@
     giant.innerHTML = [...giant.textContent].map((c) => (c === " " ? " " : `<span>${esc(c)}</span>`)).join("");
 
     $$(".reveal, [data-split-words], #codeWin, #footerGiant").forEach((el) => revealIO.observe(el));
-    new IntersectionObserver((en) => (tickerVisible = en[0].isIntersecting)).observe($(".ticker"));
 
     startClock();
     fitGiant();
-    measureTickers();
     document.fonts && document.fonts.ready.then(() => {
-      measureTickers();
       fitGiant();
       markClamped();
     });
     addEventListener("resize", () => {
       fitGiant();
-      measureTickers();
       markClamped();
       movePill(activeLink);
       if (sc.on && sc.active >= 0) startSlideScroll(sc.active);
     });
 
     initHeroAtmosphere();
-    runIntro(() => {
-      root.classList.add("is-ready");
-      movePill(activeLink);
-      // цифры под именем набегают вместе с появлением блока
-      $$("#heroFacts .hero-fact__num[data-to]").forEach((el, i) => countUp(el, 450 + i * 130));
-    });
+    requestAnimationFrame(() => movePill(activeLink));
     if (PREVIEW) initPreview();
     requestAnimationFrame(loop);
   }

@@ -340,7 +340,7 @@ function sanitize_data(mixed $in): array
 
     $slots = (int)($in['upcomingSlots'] ?? 0);
 
-    // первый экран: цифры под именем и мониторы с топ-3 работами
+    // первый экран: цифры под именем (showWorks и profile.skills больше не выводятся, но сохраняются)
     $hero = is_array($in['hero'] ?? null) ? $in['hero'] : [];
     $facts = clean_list($hero['facts'] ?? [], function ($f) {
         if (!is_array($f)) return null;

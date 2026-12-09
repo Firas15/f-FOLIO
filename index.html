@@ -28,7 +28,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Martian+Mono:wdth,wght@75..112.5,400..800&family=Onest:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Martian+Mono:wdth,wght@75..112.5,400..800&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="data/portfolio.js" defer></script>
   <script src="assets/js/main.js" defer></script>
@@ -36,38 +36,6 @@
 <body>
   <!-- Перевод: data-en — текст, data-en-html — разметка, data-en-aria / -title / -alt / -cursor — атрибуты -->
   <a class="skip-link" href="#main" data-en="Skip to content">К содержимому</a>
-
-  <!-- Вступление: включается старый телевизор -->
-  <div class="tv" id="tv" aria-hidden="true">
-    <div class="tv__screen">
-      <canvas class="tv__noise" width="220" height="124"></canvas>
-      <div class="tv__band"></div>
-      <span class="tv__osd tv__osd--tl">&#9654; PLAY</span>
-      <span class="tv__osd tv__osd--br" id="tvTime">SP 0:00:00</span>
-      <div class="tv__logo">F/FOLIO</div>
-    </div>
-    <div class="tv__scan"></div>
-    <div class="tv__vignette"></div>
-    <span class="tv__hint" data-en="click to skip">клик — пропустить</span>
-  </div>
-
-  <!-- Вступление «запуск сайта»: тёмная надпись имени и терминал под ней -->
-  <div class="compile" id="compile" aria-hidden="true">
-    <div class="compile__bg"></div>
-    <div class="compile__glow"></div>
-    <div class="cterm" id="cTerm">
-      <div class="cterm__bar"><span class="browser__dots"><i></i><i></i><i></i></span><b>zsh — ~/f-folio</b></div>
-      <div class="cterm__out" id="cOut"></div>
-    </div>
-    <div class="cdone" id="cDone">
-      <svg class="cdone__check" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20"/><path d="m14.5 23.5 6 6 11-12"/></svg>
-      <span><b data-en="Task complete">Задача выполнена</b><small id="cDoneTime">сайт запущен</small></span>
-    </div>
-    <span class="compile__hint" data-en="click to skip">клик — пропустить</span>
-  </div>
-
-  <!-- Плёнка поверх всего сайта: зерно, развёртка, трекинг -->
-  <div class="film" id="film" aria-hidden="true"><i class="film__grain"></i><i class="film__scan"></i><i class="film__track"></i><i class="film__vignette"></i></div>
 
   <div class="cursor is-hidden" aria-hidden="true"><i class="cursor__blob"></i><span class="cursor__label"></span></div>
   <div class="scroll-progress" aria-hidden="true"><i id="scrollProgress"></i></div>
@@ -155,7 +123,6 @@
       </div>
 
         <div class="hero__side">
-          <div class="hero-screens" id="heroScreens" role="group" aria-label="Топ-3 работы" data-en-aria="Top 3 works" hidden></div>
           <section class="hero-facts" id="heroFacts" aria-label="Коротко в цифрах" data-en-aria="In numbers" hidden>
             <p class="hero-cap" aria-hidden="true" data-en="// in numbers">// в цифрах</p>
             <ul class="hero-facts__list" id="heroFactsList"></ul>
@@ -165,8 +132,6 @@
 
       <div class="hero__bottom">
         <div class="hero__intro">
-          <p class="hero__hello" data-en="Hi, I’m a software developer">Привет, я программист</p>
-          <p class="hero__sub"><span class="sr-only" data-en="I build websites, platforms and information systems">Создаю сайты, платформы и информационные системы</span><span aria-hidden="true" data-en-html='I build <span class="hero__type"><b id="heroType">websites</b><i class="hero__type-caret"></i></span>'>Создаю <span class="hero__type"><b id="heroType">сайты</b><i class="hero__type-caret"></i></span></span></p>
           <div class="socials" id="heroSocials"></div>
         </div>
         <div class="hero__cta">
@@ -174,12 +139,6 @@
           <a class="btn btn--ghost" href="#contact" data-magnetic data-en="Message me">Написать мне</a>
         </div>
       </div>
-    </section>
-
-    <!-- Бегущие ленты -->
-    <section class="ticker" aria-label="Чем я занимаюсь" data-en-aria="What I do">
-      <div class="ticker__band ticker__band--b" aria-hidden="true"><div class="ticker__track" data-dir="-1"></div></div>
-      <div class="ticker__band ticker__band--a"><div class="ticker__track" data-dir="1"></div></div>
     </section>
 
     <!-- Топ-3 на ноутбуке -->

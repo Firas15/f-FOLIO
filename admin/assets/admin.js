@@ -458,7 +458,7 @@
           <input type="number" min="0" max="6" data-path="upcomingSlots" value="${esc(S.data.upcomingSlots)}">
         </label>
       </div>
-      <p class="hint">Порядок здесь = порядок на сайте. Перетаскивайте за ${I.grip} или жмите стрелки. ${I.star} — показать на ноутбуке и на мониторах первого экрана: там видны первые три отмеченные работы.</p>
+      <p class="hint">Порядок здесь = порядок на сайте. Перетаскивайте за ${I.grip} или жмите стрелки. ${I.star} — показать на ноутбуке в «Топ-3 работы»: там видны первые три отмеченные работы.</p>
       ${list.length ? `<ul class="rows" data-sortable="projects">${rows}</ul>` : emptyState("Работ пока нет", "add-project", "Добавить первую работу")}`;
   }
 
@@ -643,15 +643,10 @@
           </div>
         </section>
         <section class="card card--wide">
-          <h2>Первый экран: цифры и работы</h2>
-          <p class="hint">Под именем — до ${FACTS_MAX} цифр. «Авто» считаются сами по работам и достижениям, которые видны на сайте; если подпись пустая, она подберётся сама («3 проекта»). Рядом — три монитора с превью топ-3 работ.</p>
+          <h2>Первый экран: цифры</h2>
+          <p class="hint">Под именем — до ${FACTS_MAX} цифр. «Авто» считаются сами по работам и достижениям, которые видны на сайте; если подпись пустая, она подберётся сама («3 проекта»).</p>
           <div class="facts-preview" id="factsPreview" aria-label="Как это будет на сайте">${factsPreviewHtml()}</div>
           ${viewFacts()}
-          ${toggle("Мониторы с топ-3 работами", "hero.showWorks", "Те же работы, что на ноутбуке: отмеченные ★ в «Работах». Клик по монитору открывает работу")}
-        </section>
-        <section class="card card--wide">
-          <h2>Бегущая строка</h2>
-          ${chips("Навыки и направления", "profile.skills", "Напишите и нажмите Enter")}
         </section>
       </div>`;
   }
@@ -671,7 +666,7 @@
 
   function factsPreviewHtml() {
     const facts = S.data.hero.facts;
-    if (!facts.length) return `<p class="muted">Цифр нет — под именем останутся только мониторы с работами.</p>`;
+    if (!facts.length) return `<p class="muted">Цифр нет — блок под именем не показывается.</p>`;
     return facts.map((f) => { const s = factShown(f); return `<div class="fp"><b>${esc(s.value || "—")}</b><span>${esc(s.label)}</span></div>`; }).join("");
   }
 
